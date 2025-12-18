@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard | Booking Calendar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet">
+</head>
+<body class="bg-[#0b0f1a] text-white min-h-screen">
+
+<!-- NAV -->
+<nav class="flex justify-between items-center px-8 py-4 bg-white/5">
+  <h1 class="font-semibold">Booking System</h1>
+  <div>
+    <span id="userInfo" class="mr-4 text-sm opacity-80"></span>
+    <button onclick="logout()" class="text-red-400">Logout</button>
+  </div>
+</nav>
+
+<!-- CALENDAR -->
+<div class="max-w-6xl mx-auto p-6">
+  <div class="bg-white/5 backdrop-blur-xl rounded-xl p-4">
+    <div id="calendar" class="min-h-[500px]"></div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="adminPanel" class="mt-6 hidden">
+    <button onclick="exportCSV()" class="bg-green-600 px-4 py-2 rounded">
+      Export Bookings (CSV)
+    </button>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal" class="fixed inset-0 hidden bg-black/70 items-center justify-center">
+  <div class="bg-slate-900 p-6 rounded-xl w-[90%] max-w-md">
+    <h2 class="text-lg font-semibold mb-2">Book Time Slot</h2>
+    <select id="timeSlot" class="w-full p-2 mb-3 bg-slate-800 rounded">
+      <option>09:00</option>
+      <option>11:00</option>
+      <option>13:00</option>
+      <option>15:00</option>
+    </select>
+    <div class="flex gap-2">
+      <button onclick="saveBooking()" class="flex-1 bg-blue-600 py-2 rounded">Save</button>
+      <button onclick="closeModal()" class="flex-1 bg-gray-700 py-2 rounded">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script>
+  // --- SESSION CHECK ---
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user) window.location.replace("login.html");
+
+  document.getElementById("userInfo").innerText = `${user.username} (${user.role})`;
+  if (user.role === "admin") document.getElementById("adminPanel").classList.remove("hidden");
+
+  // --- LOGOUT ---
+  function logout() {
+    localStorage.removeItem('user');
+    window.location.replace('login.html'); // prevents back navigation
+  }
+
+  // --- CALENDAR ---
+  let selectedDate = "";
+  let calendar;
+  const STORAGE_KEY = "bookings";
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const calendarEl = document.getElementById("calendar");
+    calendar = new FullCalendar.Calendar(calendarEl, {
+      initialView: "dayGridMonth",
+      events: loadBookings(),
+      dateClick(info) {
+        selectedDate = info.dateStr;
+        openModal();
+      },
+      eventClick(info) {
+        if (confirm("Cancel this booking?")) {
+          info.event.remove();
+          saveAll();
+        }
+      }
+    });
+    calendar.render();
+  });
+
+  function openModal() {
+    const modal = document.getElementById("modal");
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  }
+
+  function closeModal() {
+    const modal = document.getElementById("modal");
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+
+  function saveBooking() {
+    const time = document.getElementById("timeSlot").value;
+    calendar.addEvent({
+      title: `${user.username} - ${time}`,
+      start: selectedDate,
+      allDay: true
+    });
+    saveAll();
+    closeModal();
+  }
+
+  function saveAll() {
+    const events = calendar.getEvents().map(e => ({
+      title: e.title,
+      start: e.startStr
+    }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+  }
+
+  function loadBookings() {
+    const events = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    return events.map(e => ({ title: e.title, start: e.start }));
+  }
+
+  // --- EXPORT CSV ---
+  function exportCSV() {
+    const events = loadBookings();
+    let csv = "Title,Date\n";
+    events.forEach(e => csv += `${e.title},${e.start}\n`);
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "bookings.csv";
+    a.click();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login | Booking System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-br from-[#0b0f1a] via-[#0f1f3d] to-[#020617] text-white min-h-screen flex items-center justify-center">
+
+  <div class="bg-white/5 backdrop-blur-xl p-8 rounded-2xl w-[90%] max-w-md">
+    <h1 class="text-2xl font-bold mb-4 text-center">Login</h1>
+
+    <input id="username" placeholder="Username"
+      class="w-full p-2 mb-3 rounded bg-slate-800 border border-slate-700" />
+
+    <select id="role"
+      class="w-full p-2 mb-4 rounded bg-slate-800 border border-slate-700">
+      <option value="user">User</option>
+      <option value="admin">Admin</option>
+    </select>
+
+    <button onclick="login()"
+      class="w-full bg-blue-600 hover:bg-blue-700 py-2 rounded font-medium">
+      Login
+    </button>
+
+    <div class="text-center mt-4">
+      <button onclick="createAccount()"
+        class="text-sm text-blue-400 hover:underline">
+        Create Account
+      </button>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = "users";
+
+function login() {
+  const username = document.getElementById("username").value.trim();
+  const role = document.getElementById("role").value;
+  if (!username) return alert("Enter a username");
+
+  const users = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  const user = users.find(u => u.username === username && u.role === role);
+  if (!user) return alert("User not found. Please create an account.");
+
+  // Save session
+  localStorage.setItem("user", JSON.stringify(user));
+
+  // Redirect to dashboard
+  window.location.replace("dashboard.html");
+}
+
+function createAccount() {
+  const username = prompt("Enter a new username:");
+  if (!username) return;
+
+  const role = prompt("Enter role (user/admin):", "user");
+  if (!role || (role !== "user" && role !== "admin")) return alert("Invalid role");
+
+  const users = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  if (users.some(u => u.username === username && u.role === role)) {
+    return alert("This user already exists.");
+  }
+
+  users.push({ username, role });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+  alert("Account created! You can now log in.");
+}
+</script>
+</body>
+</html>
